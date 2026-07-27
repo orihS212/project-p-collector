@@ -1,0 +1,15 @@
+"""Script lanceur pour update_database.py"""
+import sys
+from pathlib import Path
+
+from api.update_history_json import main
+from database.players_table import PLAYERS
+
+
+project_root = Path(__file__).parent
+sys.path.insert(0, str(project_root))
+
+
+if __name__ == "__main__":
+    main(PLAYERS)
+    sys.exit(0)
