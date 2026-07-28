@@ -1,5 +1,5 @@
 """
-Insère les données stockées en local des parties LoL dans PostgreSQL
+Insère les données stockées en local 'depuis data/matches' dans PostgreSQL
 dans le cas d'une création de base de données.
 """
 

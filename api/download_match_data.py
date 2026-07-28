@@ -1,3 +1,9 @@
+"""
+Télécharge les données complètes (matches et timeline) des parties de LoL qui ne sont pas déjà téléchargées.
+Il compare la liste des matchs ciblés dans 'match_history.json' avec le registre des matchs déjà récupérés
+'matches_registry.json', puis sauvegarde les nouvelles données localement en JSON.
+"""
+
 from pathlib import Path
 import json
 
@@ -7,7 +13,7 @@ from api.api_calls import get_match_data, get_match_timeline, wait
 DIRECTORY_FILEPATH = Path(__file__).resolve().parent.parent / "data"
 REGISTRY_FILEPATH = DIRECTORY_FILEPATH / "matches_registry.json"
 MATCH_HISTORY_FILEPATH = Path(__file__).resolve().parent.parent / "api" / "match_history.json"
-WAIT_TIME = 2.5
+WAIT_TIME = 4
 
 
 def init_registry() -> list[str]:

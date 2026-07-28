@@ -1,5 +1,7 @@
-"""Télécharge et met à jour les données graphiques de LoL via
-CDragon et dragontail dans le dossier data."""
+"""
+Télécharge et met à jour les données graphiques de LoL via
+CDragon et dragontail dans le dossier data.
+"""
 
 import subprocess
 import requests

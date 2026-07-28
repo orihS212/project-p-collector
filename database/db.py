@@ -12,11 +12,9 @@ DB_HOST = os.getenv("POSTGRES_HOST")
 DB_PORT = os.getenv("POSTGRES_PORT")
 DB_NAME = os.getenv("POSTGRES_DB")
 
-# Fichier de sauvegarde de la base de données
-BACKUP_FILE = Path(__file__).parent / "db.backup"
 
 # Connecte à la base SQL via postgres
-DB_URL = f"postgresql://{DB_USER}:{DB_PASSWORD}@localhost:{DB_PORT}/{DB_NAME}"
+DB_URL = f"postgresql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
 
 # Crée le moteur SQLAlchemy et un objet MetaData
 ENGINE = create_engine(DB_URL)

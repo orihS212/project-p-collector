@@ -1,5 +1,6 @@
-"""Récupère l'ID des parties des joueurs listés
-et les enregistrent dans un fichier JSON."""
+"""
+Récupère l'ID des parties des joueurs listés et les enregistrent dans un fichier JSON.
+"""
 
 import json
 from pathlib import Path
@@ -10,12 +11,12 @@ from database.players_table import PLAYERS
 FILEPATH = Path(__file__).parent / "match_history.json"
 
 
-def write_match_history(match_history: list, gameName: str, tagLine: str) -> int:
+def write_match_history(match_history: list, gamename: str, tagline: str) -> int:
     """Écrit l'ID des parties dans un fichier JSON tout en vérifiant si
     elles n'y sont pas déjà."""
     try:
         FILEPATH.parent.mkdir(parents=True, exist_ok=True)
-        # Vérification de l'existence du JSON et création dans le cas échéant
+        # Vérification de l'existence du JSON et création le cas échéant
         if not FILEPATH.exists():
             with open(FILEPATH, "w") as f:
                 json.dump([], f, indent=4)
@@ -33,12 +34,12 @@ def write_match_history(match_history: list, gameName: str, tagLine: str) -> int
                 if len(new_matches) == 1:
                     print(
                         "Une nouvelle partie a été trouvée et va être ajouté "
-                        f"pour {gameName}#{tagLine} : {new_matches}.")
+                        f"pour {gamename}#{tagline} : {new_matches}.")
 
                 else:
                     print(
                         f"{len(new_matches)} nouvelles parties ont été "
-                        f"trouvées et vont être ajoutés pour {gameName}: "
+                        f"trouvées et vont être ajoutés pour {gamename}: "
                         f"{new_matches}.")
 
                 data.extend(new_matches)
@@ -52,7 +53,7 @@ def write_match_history(match_history: list, gameName: str, tagLine: str) -> int
             else:
                 print(
                     "Aucune nouvelle partie n'a été trouvée pour "
-                    f"{gameName}.")
+                    f"{gamename}.")
                 return 0
     except Exception as e:
         print(f"An error occurred: {e}")
@@ -60,16 +61,16 @@ def write_match_history(match_history: list, gameName: str, tagLine: str) -> int
 
 def main(users: list):
     number_new_matches = 0
-    for gameName, tagLine in users:
-        puuid = get_puuid(gameName, tagLine)
+    for gamename, tagline in users:
+        puuid = get_puuid(gamename, tagline)
         if puuid:
             # Indique le nombre de parties à récupérer
             match_history = get_match_history(puuid, 100)
-            number_new_matches += write_match_history(match_history, gameName, tagLine)
+            number_new_matches += write_match_history(match_history, gamename, tagline)
         else:
             print(
-                f"Impossible de récupérer le puuid pour '{gameName}#"
-                f"{tagLine}.")
+                f"Impossible de récupérer le puuid pour '{gamename}#"
+                f"{tagline}.")
     print("\n--- Résumé ---")
     if number_new_matches == 0:
         print("Aucun nouveau match trouvé.")

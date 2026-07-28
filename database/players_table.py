@@ -12,7 +12,7 @@ from api.api_calls import get_puuid, get_game_name_and_tag_line, get_summoner_in
 
 PLAYERS = [
     ("Ejac Chirac", "1932"),
-    ("Duke Caboom", "1212"),
+    ("Thug Babtou GP", "1212"),
     ("DJ Génial", "EUW"),
     ("Yugi YOOOOOO", "ACBB"),
     ("Full bis aka", "EUW"),
