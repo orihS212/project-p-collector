@@ -1,13 +1,14 @@
 """Récupère des données contenues dans la base de données SQL ou dans des fichiers JSON."""
-import json
 from sqlalchemy import select, func, cast, Numeric
+import requests
 
-from ui.paths import QUEUES_JSON
 from database.db import ENGINE
-from database.tables import *
+from database.models import *
 
 
 PARTICIPANTS_TABLES = [summoner_rift_table, aram_table, arena_table]
+
+QUEUES_URL = "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/queues.json"
 
 QUEUES_INDEX: dict[int, dict] = {}
 
@@ -115,10 +116,12 @@ def get_augment_path(augment_id: str) -> str:
         return row or ""
 
 def load_queues():
-    """Lit le fichier JSON des queues et construit l'index global QUEUES_INDEX."""
+    """Récupère le JSON des queues en ligne et construit l'index global QUEUES_INDEX."""
     global QUEUES_INDEX
-    with open(QUEUES_JSON, "r", encoding="utf-8") as f:
-        data = json.load(f)
+    response = requests.get(QUEUES_URL, timeout=10)
+    response.raise_for_status()
+    data = response.json()
+
     QUEUES_INDEX = {d["id"]: d for d in data}
 
 def get_mode_from_queue_id(queue_id: int) -> str | None:

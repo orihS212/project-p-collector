@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from api.api_calls import get_puuid, get_match_history
-from database.players_table import PLAYERS
+from database.seed.players import TRACKED_PLAYERS
 
 FILEPATH = Path(__file__).parent / "match_history.json"
 
@@ -82,4 +82,4 @@ def main(users: list):
 
 
 if __name__ == "__main__":
-    main(PLAYERS)
+    main(TRACKED_PLAYERS)

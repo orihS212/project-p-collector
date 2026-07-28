@@ -41,6 +41,38 @@ class DatabaseUtils:
             print(f"Erreur lors de la vérification de la table {table_name}: {e}")
             return False
 
+    def back_up_database(self, backup_name: str = "db", backup_dir: str = None) -> None:
+        """Création d'un fichier de back up pour la base de données"""
+        env = os.environ.copy()
+        env["PGPASSWORD"] = self.db_password
+
+        # Si backup_name n'a pas d'extension, ajout .backup
+        if not backup_name.endswith(".backup"):
+            backup_name += ".backup"
+
+        if backup_dir is None:
+            backup_dir = os.getcwd()
+        else:
+            os.makedirs(backup_dir, exist_ok=True)
+
+        backup_path = os.path.join(backup_dir, backup_name)
+
+        cmd = [
+            r"C:\Program Files\PostgreSQL\17\bin\pg_dump.exe",
+            "-U", self.db_user,
+            "-h", self.db_host,
+            "-p", self.db_port,
+            "-F", "c",  # format custom, compatible pg_restore
+            "-v",  # verbose
+            "-f", backup_path,
+            self.db_name
+        ]
+        try:
+            subprocess.run(cmd, check=True, env=env)
+            print(f"Base '{self.db_name}@{self.db_host}' sauvegardée dans '{backup_name}'.")
+        except subprocess.CalledProcessError as e:
+            print(f"Erreur lors de la sauvegarde : {e}.")
+
     def restore_database(self, backup_file: str) -> None:
         """Restaure la base de données depuis un fichier de backup"""
         env = os.environ.copy()

@@ -12,7 +12,7 @@ import typer
 
 from api.api_calls import get_match_data
 from database.db import ENGINE, METADATA
-from database.tables import (match_table, summoner_rift_table, aram_table, arena_table,
+from database.models.matches import (match_table, summoner_rift_table, aram_table, arena_table,
     remaining_table, CHALLENGE_FIELDS)
 
 

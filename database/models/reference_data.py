@@ -8,6 +8,7 @@ summoner_spells_table = Table(
     Column('id', Integer, primary_key=True),
     Column('name', String),
     Column('icon_url', String),
+    Column('patch', String),
     )
 
 runes_reforged_table = Table(
@@ -16,13 +17,15 @@ runes_reforged_table = Table(
     Column('key', String),
     Column('icon_url', String),
     Column('is_style', Boolean), # True = majeure
+    Column('patch', String),
 )
 
 augments_table = Table(
-    "augments", METADATA,
+    "arena_augments", METADATA,
     Column('id', Integer, primary_key=True),
     Column('name', String),
     Column('icon_small_url', String),
     Column('icon_large_url', String),
     Column('description', String),
+    Column('patch', String),
 )

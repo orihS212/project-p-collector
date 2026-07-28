@@ -8,7 +8,8 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from api.api_calls import get_match_history, get_match_data, wait
 from database.db import METADATA, ENGINE, DB_USER, DB_HOST, DB_PORT, DB_NAME, BACKUP_FILE, DB_PASSWORD
 from database.db_utils import DatabaseUtils
-from database.tables import match_table, summoner_rift_table, aram_table, arena_table, players_table
+from database.models.matches import match_table, summoner_rift_table, aram_table, arena_table
+from database.models.players import players_table
 
 
 POSTGRES = DatabaseUtils(

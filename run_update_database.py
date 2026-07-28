@@ -9,4 +9,4 @@ sys.path.insert(0, str(project_root))
 
 
 if __name__ == "__main__":
-    main(10)
+    main(100)
