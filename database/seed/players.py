@@ -8,17 +8,19 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from database.db import ENGINE, METADATA
 from database.models import players_table
 from api.api_calls import get_puuid, get_game_name_and_tag_line, get_summoner_infos
+from config import TRACKED_PLAYERS
+
+# TRACKED_PLAYERS = [
+#     ("Ejac Chirac", "1932"),
+#     ("Thug Babtou GP", "1212"),
+#     ("DJ Génial", "EUW"),
+#     ("Yugi YOOOOOO", "ACBB"),
+#     ("Full bis aka", "EUW"),
+#     ("TwSS Foozi", "EUW"),
+#     ("PruprUdyr", "UwU"),
+# ]
 
 
-TRACKED_PLAYERS = [
-    ("Ejac Chirac", "1932"),
-    ("Thug Babtou GP", "1212"),
-    ("DJ Génial", "EUW"),
-    ("Yugi YOOOOOO", "ACBB"),
-    ("Full bis aka", "EUW"),
-    ("TwSS Foozi", "EUW"),
-    ("PruprUdyr", "UwU"),
-]
 
 
 def upsert_player(puuid: str, game_name: str, tag_line: str,
@@ -70,7 +72,15 @@ def _add_missing_players() -> None:
         existing_puuids = {row[0] for row in conn.execute(select(players_table.c.puuid))}
 
     for game_name, tag_line in TRACKED_PLAYERS:
-        puuid = get_puuid(game_name, tag_line)
+        try:
+            puuid = get_puuid(game_name, tag_line)
+        except Exception as e:
+            print(
+                f"Impossible de résoudre {game_name}#{tag_line} "
+                f"(pseudo changé/inexistant ?) : {e} — entrée à vérifier dans .env"
+            )
+            continue
+
         if not puuid or puuid in existing_puuids:
             continue
 
