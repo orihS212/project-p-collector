@@ -1,4 +1,4 @@
-"""Script lanceur pour update_database.py"""
+"""Script lanceur pour update_history_json.py"""
 import sys
 from pathlib import Path
 

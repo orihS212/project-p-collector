@@ -10,18 +10,6 @@ from database.models import players_table
 from api.api_calls import get_puuid, get_game_name_and_tag_line, get_summoner_infos
 from config import TRACKED_PLAYERS
 
-# TRACKED_PLAYERS = [
-#     ("Ejac Chirac", "1932"),
-#     ("Thug Babtou GP", "1212"),
-#     ("DJ Génial", "EUW"),
-#     ("Yugi YOOOOOO", "ACBB"),
-#     ("Full bis aka", "EUW"),
-#     ("TwSS Foozi", "EUW"),
-#     ("PruprUdyr", "UwU"),
-# ]
-
-
-
 
 def upsert_player(puuid: str, game_name: str, tag_line: str,
                    profile_icon_id: str, summoner_level: str) -> None:
