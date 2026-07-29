@@ -11,16 +11,16 @@ tourne que sur la machine de son propriétaire — jamais packagé ni distribué
 
 ## Prérequis
 
-- Python 3.11+
-- Une base PostgreSQL accessible (ce projet est pensé pour Supabase, mais
-  n'importe quel Postgres fonctionne)
-- Une clé API Riot Games ([developer.riotgames.com](https://developer.riotgames.com/))
+* Python 3.11+
+* Une base PostgreSQL accessible (ce projet est pensé pour Supabase, mais
+n'importe quel Postgres fonctionne)
+* Une clé API Riot Games ([developer.riotgames.com](https://developer.riotgames.com/))
 
 ## Installation
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate  # ou .venv\Scripts\activate sous Windows
+source .venv/bin/activate  # ou .venv\\Scripts\\activate sous Windows
 pip install -r requirements.txt
 cp .env.example .env
 ```
@@ -29,15 +29,15 @@ Puis édite `.env` avec tes propres valeurs (voir ci-dessous).
 
 ## Variables d'environnement (`.env`)
 
-| Variable | Description |
-|---|---|
-| `RIOT_API_KEY` | Clé API Riot Games |
-| `POSTGRES_USER` | Utilisateur PostgreSQL (droits d'écriture) |
-| `POSTGRES_PASSWORD` | Mot de passe associé |
-| `POSTGRES_HOST` | Hôte de la base (ex: `db.xxxxx.supabase.co`) |
-| `POSTGRES_PORT` | Port PostgreSQL (généralement `5432`) |
-| `POSTGRES_DB` | Nom de la base |
-| `TRACKED_PLAYERS` | Riot ID des joueurs à suivre, séparés par des virgules : `Nom1#Tag1,Nom2#Tag2` |
+|Variable|Description|
+|-|-|
+|`RIOT\_API\_KEY`|Clé API Riot Games|
+|`POSTGRES\_USER`|Utilisateur PostgreSQL (droits d'écriture)|
+|`POSTGRES\_PASSWORD`|Mot de passe associé|
+|`POSTGRES\_HOST`|Hôte de la base (ex: `db.xxxxx.supabase.co`)|
+|`POSTGRES\_PORT`|Port PostgreSQL (généralement `5432`)|
+|`POSTGRES\_DB`|Nom de la base|
+|`TRACKED\_PLAYERS`|Riot ID des joueurs à suivre, séparés par des virgules : `Nom1#Tag1,Nom2#Tag2`|
 
 `.env` est ignoré par Git (`.gitignore`) — ne jamais le committer.
 
@@ -49,28 +49,30 @@ project-p-collector/
 ├── config.py                 # config applicative (joueurs suivis, chemins data/)
 │
 ├── api/
-│   └── api_calls.py          # tous les appels à l'API Riot Games
+│   └── api\_calls.py          # tous les appels à l'API Riot Games
 │
 ├── database/
 │   ├── db.py                  # connexion (ENGINE, METADATA) + config Postgres
-│   ├── db_utils.py            # classe générique DatabaseUtils (backup/restore, table_exists...)
-│   ├── schema.py               # init_schema() : crée les tables manquantes
+│   ├── db\_utils.py            # classe générique DatabaseUtils (backup/restore, table\_exists...)
+│   ├── schema.py               # init\_schema() : crée les tables manquantes
 │   │
 │   ├── models/                 # définitions des tables SQLAlchemy (pas d'effet de bord)
-│   │   ├── __init__.py          # import explicite de TOUTES les tables (garantit create_all complet)
-│   │   ├── matches.py            # all_matches_id, summoner_rift, aram, arena, remaining
+│   │   ├── \_\_init\_\_.py          # import explicite de TOUTES les tables (garantit create\_all complet)
+│   │   ├── matches.py            # all\_matches\_id, summoner\_rift, aram, arena, remaining
 │   │   ├── players.py            # players
-│   │   └── reference_data.py     # summoner_spells, runes_reforged, arena_augments
+│   │   └── reference\_data.py     # summoner\_spells, runes\_reforged, arena\_augments
 │   │
 │   └── seed/                   # logique de peuplement/synchronisation des données
-│       ├── reference_data.py     # summoner spells / runes / augments (Data Dragon, CDragon)
+│       ├── reference\_data.py     # summoner spells / runes / augments (Data Dragon, CDragon)
 │       ├── players.py             # joueurs suivis (API Riot)
 │       └── matches.py             # matchs (API Riot + cache local + insertion DB)
 │
 └── data/                      # cache local des matchs bruts (irremplaçables, voir plus bas)
     ├── matches/                 # {matchId}.json
     ├── timeline/                # {matchId}.json (timeline, pas encore exploitée)
-    └── matches_registry.json    # registre des matchs déjà téléchargés
+    └── matches\_registry.json    # registre des matchs déjà téléchargés
+
+
 ```
 
 ## Utilisation
@@ -82,40 +84,42 @@ python pipeline.py
 ```
 
 Enchaîne, dans l'ordre : données de référence → joueurs → matchs des joueurs
-suivis (dernier `nbr_game` défini dans `pipeline.py`).
+suivis (dernier `nbr\_game` défini dans `pipeline.py`).
 
 ### Étapes individuelles
 
 ```python
-from database.seed.reference_data import sync_all_reference_data
-from database.seed.players import sync_players
-from database.seed.matches import sync_matches_from_api, sync_matches_from_local_json
+from database.seed.reference\_data import sync\_all\_reference\_data
+from database.seed.players import sync\_players
+from database.seed.matches import sync\_matches\_from\_api, sync\_matches\_from\_local\_json
 
-sync_all_reference_data()          # summoner_spells, runes_reforged, arena_augments
-sync_players()                     # players (ajout + refresh des pseudos)
-sync_matches_from_api(nbr_game=20) # nouveaux matchs des joueurs suivis
+sync\_all\_reference\_data()          # summoner\_spells, runes\_reforged, arena\_augments
+sync\_players()                     # players (ajout + refresh des pseudos)
+sync\_matches\_from\_api(nbr\_game=20) # nouveaux matchs des joueurs suivis
+
+
 ```
 
 ## Le dossier `data/` : à ne jamais perdre
 
 `data/matches/` contient les données brutes de chaque match téléchargé depuis
 l'API Riot. **Ces données ne sont pas re-téléchargeables** : l'API Riot ne
-donne accès qu'aux ~100 matchs les plus récents par joueur, donc un match qui
+donne accès qu'aux \~100 matchs les plus récents par joueur, donc un match qui
 sort de cette fenêtre est perdu si tu n'as pas gardé le JSON local.
 
 C'est aussi ce qui permet de reconstruire la base sans aucun appel API,
 par exemple après un reset accidentel :
 
 ```python
-from database.schema import init_schema
-from database.seed.reference_data import sync_all_reference_data
-from database.seed.players import sync_players
-from database.seed.matches import sync_matches_from_local_json
+from database.schema import init\_schema
+from database.seed.reference\_data import sync\_all\_reference\_data
+from database.seed.players import sync\_players
+from database.seed.matches import sync\_matches\_from\_local\_json
 
-init_schema()
-sync_all_reference_data()
-sync_players()
-sync_matches_from_local_json()  # relit data/matches/*.json, zéro appel API
+init\_schema()
+sync\_all\_reference\_data()
+sync\_players()
+sync\_matches\_from\_local\_json()  # relit data/matches/\*.json, zéro appel API
 ```
 
 `data/` est ignoré par Git (trop volumineux, propre à chaque installation) —
@@ -123,10 +127,11 @@ pense à en garder une copie de ton côté (disque externe, cloud storage...).
 
 ## Notes
 
-- Le plan gratuit Supabase n'inclut pas de backup automatique. `database/db_utils.py`
-  fournit `POSTGRES.back_up_database()` / `POSTGRES.restore_database()` pour
-  une sauvegarde manuelle ponctuelle (nécessite `pg_dump`/`pg_restore` installés
-  localement).
-- Les tables `summoner_spells`, `runes_reforged`, `arena_augments` sont
-  entièrement régénérables à tout moment via `sync_all_reference_data()` —
-  aucune sauvegarde nécessaire pour elles.
+* Le plan gratuit Supabase n'inclut pas de backup automatique. `database/db\_utils.py`
+fournit `POSTGRES.back\_up\_database()` / `POSTGRES.restore\_database()` pour
+une sauvegarde manuelle ponctuelle (nécessite `pg\_dump`/`pg\_restore` installés
+localement).
+* Les tables `summoner\_spells`, `runes\_reforged`, `arena\_augments` sont
+entièrement régénérables à tout moment via `sync\_all\_reference\_data()` —
+aucune sauvegarde nécessaire pour elles.
+
