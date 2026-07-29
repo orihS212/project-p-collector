@@ -126,19 +126,19 @@ def _save_match_and_timeline(match_id: str, data: dict, timeline_data: dict | No
     with open(DATA_MATCHES_DIR / f"{match_id}.json", "w", encoding="utf-8") as f:
         json.dump(data, f, indent=4)
 
-        if timeline_data is not None:
-            with open(DATA_TIMELINE_DIR / f"{match_id}.json", "w", encoding="utf-8") as f:
-                json.dump(timeline_data, f, indent=4)
+    if timeline_data is not None:
+        with open(DATA_TIMELINE_DIR / f"{match_id}.json", "w", encoding="utf-8") as f:
+            json.dump(timeline_data, f, indent=4)
 
 
 def _download_and_cache(match_id: str, registry: list[str]) -> dict:
     """Télécharge un match (data + timeline) depuis l'API Riot, le sauvegarde en local et met à jour le registre."""
     data = get_match_data(match_id)
+    wait()
     timeline_data = get_match_timeline(match_id)
     _save_match_and_timeline(match_id, data, timeline_data)
     registry.append(match_id)
     _save_registry(registry)
-    wait()
     wait()
     return data
 
@@ -220,7 +220,7 @@ def sync_matches_from_local_json(data_dir: Path = DATA_MATCHES_DIR) -> None:
             match_id = data.get("metadata", {}).get("matchId", json_file.stem)
         except (json.JSONDecodeError, KeyError) as e:
             print(f"Impossible de lire {json_file.name} : {e}")
-            errors =+ 1
+            errors += 1
             continue
 
         print(f"\nTraitement du match {index + 1}/{len(json_files)}: {match_id}")

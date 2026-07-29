@@ -121,6 +121,7 @@ def get_summoner_infos(puuid: str):
 def _call_api(url: str):
     """Permet d'envoyer les requêtes API et d'attendre si le nombre maximum
     de requêtes a été atteint."""
+    response = None
     try:
         response = requests.get(url, headers=HEADERS)
         if response.status_code == 429:
