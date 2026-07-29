@@ -2,14 +2,12 @@ import requests
 import time
 import os
 from dotenv import load_dotenv
-from pprint import pprint
 
-# Permet de récupérer depuis le .env les variables comme la clé API Riot
 load_dotenv()
 API_KEY = os.getenv("RIOT_API_KEY")
 if not API_KEY:
     raise ValueError("Clé API non trouvée. Veuillez définir 'RIOT_API_KEY' "
-                     "dans la variable d'environement.")
+                     "dans la variable environment.")
 
 HEADERS = {"X-Riot-Token": API_KEY}
 

@@ -1,4 +1,3 @@
-# config.py
 """Configuration applicative, chargée depuis les variables d'environnement."""
 import os
 from pathlib import Path
@@ -7,7 +6,10 @@ from dotenv import load_dotenv
 load_dotenv()
 
 PROJECT_ROOT = Path(__file__).resolve().parent
-DATA_MATCHES_DIR = PROJECT_ROOT / "data" / "matches"
+DATA_DIR = PROJECT_ROOT / "data"
+DATA_MATCHES_DIR = DATA_DIR / "matches"
+DATA_TIMELINE_DIR = DATA_DIR / "timeline"
+MATCHES_REGISTRY_FILE = DATA_DIR / "matches_registry.json"
 
 
 def _parse_tracked_players(raw: str) -> list[tuple[str, str]]:

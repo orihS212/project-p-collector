@@ -9,5 +9,5 @@ from database.seed.matches import sync_matches_from_api, sync_matches_from_local
 if __name__ == "__main__":
     sync_all_reference_data()
     sync_players()
-    # sync_matches_from_api(nbr_game=20)
-    sync_matches_from_local_json()
+    sync_matches_from_api(nbr_game=15)
+    # sync_matches_from_local_json()

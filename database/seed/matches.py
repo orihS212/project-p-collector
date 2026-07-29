@@ -18,8 +18,9 @@ from database.models import (
     remaining_table,
     players_table,
 )
-from api.api_calls import get_match_data, get_match_history, wait
-from config import DATA_MATCHES_DIR
+from api.api_calls import get_match_data, get_match_timeline, get_match_history, wait
+from config import DATA_DIR, DATA_MATCHES_DIR, DATA_TIMELINE_DIR, MATCHES_REGISTRY_FILE
+
 
 def _choose_participant_table(queue_id: int):
     """Retourne la table appropriée en fonction du queueId."""
@@ -91,58 +92,64 @@ def insert_match(data: dict) -> None:
             conn.execute(pg_insert(remaining_table).values(_extract_remaining_row(data, queue_id)))
 
 
-def _process_match_ids(match_ids: set[str]) -> None:
-    """Télécharge (API Riot) puis insère chaque matchId non déjà présent en base."""
-    ignored = added = 0
-    match_ids_list = list(match_ids)
-    print(f"\nDébut du traitement de {len(match_ids_list)} match(s) unique(s).")
-
-    for index, match_id in enumerate(match_ids_list):
-        print(f"\nTraitement du match {index + 1}/{len(match_ids_list)}: {match_id}")
-        if match_id_exists(match_id):
-            ignored += 1
-            print(f" -> Déjà en base. ({ignored} ignoré(s) au total)")
-            continue
-
-        data = get_match_data(match_id)
-        wait()
-        insert_match(data)
-        added += 1
-        print(f" -> Inséré. ({added} ajouté(s) au total)")
-
-    print(f"\nRésumé : {added} ajouté(s), {ignored} ignoré(s).")
-
-
-def _process_local_matches(matches: dict[str, dict]) -> None:
-    """Insère un dict {matchId: data} déjà chargé en mémoire (source locale, sans appel API)."""
-    ignored = added = errors = 0
-
-    for index, (match_id, data) in enumerate(matches.items()):
-        print(f"\nTraitement du match {index + 1}/{len(matches)}: {match_id}")
-        if match_id_exists(match_id):
-            ignored += 1
-            print(f" -> Déjà en base. ({ignored} ignoré(s) au total)")
-            continue
+def _load_registry() -> list[str]:
+    """Charge le fichier du registre et le crée s'il n'existe pas."""
+    MATCHES_REGISTRY_FILE.parent.mkdir(parents=True, exist_ok=True)
+    if not MATCHES_REGISTRY_FILE.exists():
+        MATCHES_REGISTRY_FILE.write_text("[]", encoding="utf-8")
+        return []
+    with open(MATCHES_REGISTRY_FILE, "r", encoding="utf-8") as f:
         try:
-            insert_match(data)
-            added += 1
-            print(f" -> Inséré. ({added} ajouté(s) au total)")
-        except (KeyError, ValueError) as e:
-            errors += 1
-            print(f"Données invalides pour {match_id} : {e}")
+            return json.load(f)
+        except json.JSONDecodeError:
+            return []
 
-    print(f"\nRésumé : {added} ajouté(s), {ignored} ignoré(s), {errors} erreur(s).")
 
+def _save_registry(registry: list[str]) -> None:
+    """Maintient le registre à jour en le sauvegardant."""
+    with open(MATCHES_REGISTRY_FILE, "w", encoding="utf-8") as f:
+        json.dump(registry, f, indent=4)
+
+
+def _load_local_matches(match_id: str) -> dict | None:
+    path = DATA_MATCHES_DIR / f"{match_id}.json"
+    if not path.exists():
+        return None
+    with open(path, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _save_match_and_timeline(match_id: str, data: dict, timeline_data: dict | None) -> None:
+    DATA_MATCHES_DIR.mkdir(parents=True, exist_ok=True)
+    DATA_TIMELINE_DIR.mkdir(parents=True, exist_ok=True)
+
+    with open(DATA_MATCHES_DIR / f"{match_id}.json", "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=4)
+
+        if timeline_data is not None:
+            with open(DATA_TIMELINE_DIR / f"{match_id}.json", "w", encoding="utf-8") as f:
+                json.dump(timeline_data, f, indent=4)
+
+
+def _download_and_cache(match_id: str, registry: list[str]) -> dict:
+    """Télécharge un match (data + timeline) depuis l'API Riot, le sauvegarde en local et met à jour le registre."""
+    data = get_match_data(match_id)
+    timeline_data = get_match_timeline(match_id)
+    _save_match_and_timeline(match_id, data, timeline_data)
+    registry.append(match_id)
+    _save_registry(registry)
+    wait()
+    wait()
+    return data
 
 def sync_matches_from_api(nbr_game: int = 20) -> None:
-    """Pipeline principal : récupère les nouveaux matchs des joueurs suivis
-    depuis l'API Riot et les insère en base."""
+    """Pipeline complet : historique puis téléchargement/cache local et insertion DB."""
+    METADATA.create_all(ENGINE)
 
     with ENGINE.connect() as conn:
         players = conn.execute(
             select(players_table.c.puuid, players_table.c.gameName, players_table.c.tagLine)
         ).all()
-
     print(f"{len(players)} joueur(s) trouvé(s) dans la table players.")
 
     all_match_ids: set[str] = set()
@@ -156,11 +163,47 @@ def sync_matches_from_api(nbr_game: int = 20) -> None:
         all_match_ids.update(recent)
         wait()
 
-    _process_match_ids(all_match_ids)
+    registry = _load_registry()
+
+    ignored_db = inserted = downloaded = errors = 0
+    match_ids_list = list(all_match_ids)
+    print(f"\nDébut du traitement de {len(match_ids_list)} match(s) unique(s).")
+
+    for index, match_id in enumerate(match_ids_list):
+        print(f"\nTraitement du match {index + 1}/{len(match_ids_list)}: {match_id}")
+
+        if match_id_exists(match_id):
+            ignored_db += 1
+            print(f" Match déjà présent dans la base. ({ignored_db} ignoré(s) au total)")
+            continue
+
+        data = _load_local_matches(match_id) if match_id in registry else None
+        if data is None:
+            print(f" Téléchargement depuis l'API Riot...")
+            data = _download_and_cache(match_id, registry)
+            downloaded += 1
+        else:
+            print(f" Réutilisation du cache local, pas d'appel API.")
+
+        try:
+            insert_match(data)
+            inserted += 1
+            print(f" Inséré en base. ({inserted} ajouté(s) au total)")
+        except (KeyError, ValueError) as e:
+            errors += 1
+            print(f"Données invalides pour {match_id}: {e}")
+            with open(DATA_DIR / "failed_matches.log", "a", encoding="utf-8") as f:
+                f.write(f"{match_id}\n")
+
+    print("\n--- Résumé ---")
+    print(f"Déjà en base (ignorés)      : {ignored_db}")
+    print(f"Téléchargés depuis l'API    : {downloaded}")
+    print(f"Insérés en base             : {inserted}")
+    print(f"Erreurs                     : {errors}")
 
 
 def sync_matches_from_local_json(data_dir: Path = DATA_MATCHES_DIR) -> None:
-    """Réinsère des matchs depuis des fichiers JSON locaux."""
+    """Réinsère des matchs depuis le cache local."""
 
     if not data_dir.is_dir():
         print(f"Erreur : le dossier '{data_dir}' n'existe pas.")
@@ -169,24 +212,34 @@ def sync_matches_from_local_json(data_dir: Path = DATA_MATCHES_DIR) -> None:
     json_files = list(data_dir.glob("*.json"))
     print(f"{len(json_files)} fichier(s) trouvé(s) dans {data_dir}.")
 
-    matches: dict[str, dict] = {}
-    for json_file in json_files:
+    ignored = added = errors = 0
+    for index, json_file in enumerate(json_files):
         try:
             with open(json_file, "r", encoding="utf-8") as f:
                 data = json.load(f)
             match_id = data.get("metadata", {}).get("matchId", json_file.stem)
-            matches[match_id] = data
         except (json.JSONDecodeError, KeyError) as e:
             print(f"Impossible de lire {json_file.name} : {e}")
+            errors =+ 1
+            continue
 
-    if not matches:
-        print(f"Aucune donnée trouvée dans '{data_dir}'.")
-        return
+        print(f"\nTraitement du match {index + 1}/{len(json_files)}: {match_id}")
+        if match_id_exists(match_id):
+            ignored += 1
+            print(f" -> Déjà en base. ({ignored} ignoré(s) au total)")
+            continue
 
-    _process_local_matches(matches)
+        try:
+            insert_match(data)
+            added += 1
+            print(f" -> Inséré. ({added} ajouté(s) au total)")
+        except (KeyError, ValueError) as e:
+            errors += 1
+            print(f"Données invalides pour {match_id} : {e}")
+
+
+    print(f"\nRésumé : {added} ajouté(s), {ignored} ignoré(s), {errors} erreur(s).")
 
 
 if __name__ == "__main__":
-    METADATA.create_all(ENGINE)
-    # sync_matches_from_api(nbr_game=100)
-    sync_matches_from_local_json()
+    sync_matches_from_api(20)

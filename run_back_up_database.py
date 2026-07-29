@@ -2,7 +2,7 @@
 import sys
 from pathlib import Path
 
-from database.backup import POSTGRES
+from database.db import POSTGRES
 
 
 project_root = Path(__file__).parent

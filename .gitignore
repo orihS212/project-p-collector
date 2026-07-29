@@ -2,7 +2,6 @@
 data/
 .env
 run_back_up_database.py
-run_update_history_json.py
 
 # Virtual environment
 .venv/
