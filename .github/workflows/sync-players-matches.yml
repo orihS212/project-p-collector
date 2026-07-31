@@ -24,6 +24,14 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Debug - list files
+        run: |
+          pwd
+          echo "--- Racine du repo ---"
+          ls -la
+          echo "--- Tous les .py ---"
+          find . -name "*.py"    
+
       - name: Run players & matches sync
         env:
           RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
