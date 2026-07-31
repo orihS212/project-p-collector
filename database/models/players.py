@@ -1,4 +1,4 @@
-from sqlalchemy import Table, Column, String, Integer
+from sqlalchemy import Table, Column, String, Integer, ForeignKey
 
 from database.db import METADATA
 
@@ -10,4 +10,15 @@ players_table = Table(
     Column('tagLine', String),
     Column('profileIconId', Integer),
     Column('summonerLevel', Integer),
+)
+
+players_ranks_table = Table(
+    'players_rank', METADATA,
+    Column('puuid', String, ForeignKey('players.puuid'), primary_key=True),
+    Column('queueType', String, primary_key=True),
+    Column('tier', String, nullable=True),
+    Column('rank', String, nullable=True),
+    Column('leaguePoints', Integer, nullable=True),
+    Column('wins', Integer, nullable=True),
+    Column('losses', Integer, nullable=True),
 )

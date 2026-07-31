@@ -15,7 +15,7 @@ from database.models.matches import (
     arena_table,
     remaining_table
 )
-from database.models.players import players_table
+from database.models.players import players_table, players_ranks_table
 from database.models.reference_data import (
     summoner_spells_table,
     runes_reforged_table,
@@ -29,6 +29,7 @@ __all__ = [
     "arena_table",
     "remaining_table",
     "players_table",
+    "players_ranks_table",
     "summoner_spells_table",
     "runes_reforged_table",
     "augments_table"

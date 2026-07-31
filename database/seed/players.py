@@ -1,14 +1,31 @@
 """
-Peuple/rafraîchit la table players depuis l'API Riot.
+Peuple/rafraîchit les tables 'players' et 'players_ranks' depuis l'API Riot.
 """
 
-from sqlalchemy import select
+from sqlalchemy import select, delete
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from database.db import ENGINE, METADATA
-from database.models import players_table
-from api.api_calls import get_puuid, get_game_name_and_tag_line, get_summoner_infos
+from database.models import players_table, players_ranks_table
+from api.api_calls import get_puuid, get_game_name_and_tag_line, get_summoner_infos, get_ranked_data
 from config import TRACKED_PLAYERS
+
+
+def _extract_ranks(puuid: str) -> list[dict]:
+    data = get_ranked_data(puuid) or []
+    return [
+        {
+            "puuid": puuid,
+            "queueType": entry["queueType"],
+            "tier": entry.get("tier"),
+            "rank": entry.get("rank"),
+            "leaguePoints": entry.get("leaguePoints"),
+            "wins": entry.get("wins"),
+            "losses": entry.get("losses"),
+        }
+        for entry in data
+        if entry.get("queueType") in ("RANKED_SOLO_5x5", "RANKED_FLEX_SR")
+    ]
 
 
 def upsert_player(puuid: str, game_name: str, tag_line: str,
@@ -34,9 +51,31 @@ def upsert_player(puuid: str, game_name: str, tag_line: str,
         conn.execute(do_update)
 
 
+def upsert_ranks(puuid: str) -> None:
+    """Remplace entièrement le classement d'un joueur : supprime les anciennes
+    lignes puis réinsère l'état actuel."""
+    ranks = _extract_ranks(puuid)
+
+    with ENGINE.begin() as conn:
+        conn.execute(delete(players_ranks_table).where(players_ranks_table.c.puuid == puuid))
+        if ranks:
+            conn.execute(pg_insert(players_ranks_table).values(ranks))
+
+
+def _sync_player(puuid: str, game_name: str, tag_line: str) -> None:
+    """Point d'entrée unique : upsert joueur + rangs, utilisé aussi bien
+    pour les joueurs déjà en base que les nouveaux."""
+    summoner = get_summoner_infos(puuid)
+    profile_icon_id = summoner.get("profileIconId")
+    summoner_level = summoner.get("summonerLevel")
+
+    upsert_player(puuid, game_name, tag_line, profile_icon_id, summoner_level)
+    upsert_ranks(puuid)
+
+
 def _refresh_existing_players() -> None:
     """Parcourt les joueurs déjà en base, interroge l'API Riot par puuid,
-    et met à jour gameName/tagLine si le pseudo a changé."""
+    et met à jour pseudo/rang."""
     with ENGINE.connect() as conn:
         players = conn.execute(
             select(players_table.c.puuid, players_table.c.gameName, players_table.c.tagLine)
@@ -44,14 +83,11 @@ def _refresh_existing_players() -> None:
 
     for puuid, db_game_name, db_tag_line in players:
         api_game_name, api_tag_line = get_game_name_and_tag_line(puuid)
-        summoner = get_summoner_infos(puuid)
-        profile_icon_id = summoner.get("profileIconId")
-        summoner_level = summoner.get("summonerLevel")
 
         if api_game_name != db_game_name or api_tag_line != db_tag_line:
             print(f"Changement de pseudo : {db_game_name}#{db_tag_line} → {api_game_name}#{api_tag_line}")
 
-        upsert_player(puuid, api_game_name, api_tag_line, profile_icon_id, summoner_level)
+        _sync_player(puuid, api_game_name, api_tag_line)
 
 
 def _add_missing_players() -> None:
@@ -63,21 +99,14 @@ def _add_missing_players() -> None:
         try:
             puuid = get_puuid(game_name, tag_line)
         except Exception as e:
-            print(
-                f"Impossible de résoudre {game_name}#{tag_line} "
-                f"(pseudo changé/inexistant ?) : {e} — entrée à vérifier dans .env"
-            )
+            print(f"Impossible de résoudre {game_name}#{tag_line} : {e} — entrée à vérifier dans .env")
             continue
 
         if not puuid or puuid in existing_puuids:
             continue
 
-        summoner = get_summoner_infos(puuid)
-        profile_icon_id = summoner.get("profileIconId")
-        summoner_level = summoner.get("summonerLevel")
-
-        print(f"Ajout de {game_name}#{tag_line}")
-        upsert_player(puuid, game_name, tag_line, profile_icon_id, summoner_level)
+        print(f"Ajout de {game_name}#{tag_line} dans la base de données.")
+        _sync_player(puuid, game_name, tag_line)
 
 
 def sync_players() -> None:

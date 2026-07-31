@@ -142,11 +142,11 @@ def _call_api(url: str):
             print("Abandon de la requête après erreur.")
             raise e  # Relance l'exception pour la gestion externe
 
-def get_soloq_data(puuid: str) -> list[dict]:
+def get_ranked_data(puuid: str) -> list[dict]:
     rank_url = f"https://euw1.api.riotgames.com/lol/league/v4/entries/by-puuid/{puuid}"
     return _call_api(rank_url)
 
 
 if __name__ == "__main__":
     puuid = "sZ_5zy4OihWQb5P4qohE3AGOH0Pk9IvlRW3Y0V4vKdLjFTVav-vEhC0ceFrSfI_q9BzCGtJGDjuMdg"
-    get_soloq_data(puuid)
+    print(get_ranked_data(puuid))
