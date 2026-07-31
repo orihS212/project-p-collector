@@ -9,4 +9,4 @@ from database.seed.matches import sync_matches_from_api
 
 if __name__ == "__main__":
     sync_players()
-    sync_matches_from_api(nbr_game=15)
+    sync_matches_from_api(nbr_game=5)

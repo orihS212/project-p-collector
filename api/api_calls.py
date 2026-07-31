@@ -118,29 +118,30 @@ def get_summoner_infos(puuid: str):
         print(f"Erreur lors de la récupération des données pour le joueur {puuid} : {e}.")
         return None
 
-def _call_api(url: str):
+def _call_api(url: str, max_retries: int = 5):
     """Permet d'envoyer les requêtes API et d'attendre si le nombre maximum
     de requêtes a été atteint."""
-    response = None
-    try:
-        response = requests.get(url, headers=HEADERS)
-        if response.status_code == 429:
-            print(
-                f"Limite de taux atteinte. Nouvel essai dans {60} "
-                "secondes."
-            )
-            time.sleep(60)
-        else:
+    for attempt in range(max_retries):
+        response = None
+        try:
+            response = requests.get(url, headers=HEADERS)
+            if response.status_code == 429:
+                retry_after = int(response.headers.get("Retry-After", 60))
+                print(f"Limite de taux atteinte. Nouvel essai dans {retry_after} secondes.")
+                time.sleep(retry_after)
+                continue
             response.raise_for_status()
             return response.json()
-    except requests.exceptions.RequestException as e:
-        print(f"Erreur de requête API ({e.__class__.__name__}) pour {url}.")
-        # Si c'est une erreur autre que 429 ou 5xx
-        if response is None or (
-                response.status_code not in [429]
-                and response.status_code < 500):
-            print("Abandon de la requête après erreur.")
-            raise e  # Relance l'exception pour la gestion externe
+        except requests.exceptions.RequestException as e:
+            print(f"Erreur de requête API ({e.__class__.__name__}) pour {url}.")
+            if response is None or (
+                    response.status_code not in [429]
+                    and response.status_code < 500):
+                print("Abandon de la requête après erreur.")
+                raise e
+
+    print(f"Échec après {max_retries} tentatives (rate limit) pour {url}.")
+    return None
 
 def get_ranked_data(puuid: str) -> list[dict]:
     rank_url = f"https://euw1.api.riotgames.com/lol/league/v4/entries/by-puuid/{puuid}"

@@ -7,7 +7,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from database.db import ENGINE, METADATA
 from database.models import players_table, players_ranks_table
-from api.api_calls import get_puuid, get_game_name_and_tag_line, get_summoner_infos, get_ranked_data
+from api.api_calls import get_puuid, get_game_name_and_tag_line, get_summoner_infos, get_ranked_data, wait
 from config import TRACKED_PLAYERS
 
 
@@ -88,21 +88,30 @@ def _refresh_existing_players() -> None:
             print(f"Changement de pseudo : {db_game_name}#{db_tag_line} → {api_game_name}#{api_tag_line}")
 
         _sync_player(puuid, api_game_name, api_tag_line)
+        wait(2)
 
 
 def _add_missing_players() -> None:
     """Ajoute les joueurs de TRACKED_PLAYERS pas encore présents en base."""
     with ENGINE.connect() as conn:
-        existing_puuids = {row[0] for row in conn.execute(select(players_table.c.puuid))}
+        existing_names = {
+            (row.gameName, row.tagLine)
+            for row in conn.execute(
+                select(players_table.c.gameName, players_table.c.tagLine)
+            )
+        }
 
     for game_name, tag_line in TRACKED_PLAYERS:
+        if (game_name, tag_line) in existing_names:
+            continue
+
         try:
             puuid = get_puuid(game_name, tag_line)
         except Exception as e:
             print(f"Impossible de résoudre {game_name}#{tag_line} : {e} — entrée à vérifier dans .env")
             continue
 
-        if not puuid or puuid in existing_puuids:
+        if not puuid:
             continue
 
         print(f"Ajout de {game_name}#{tag_line} dans la base de données.")
