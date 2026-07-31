@@ -26,6 +26,7 @@ jobs:
 
       - name: Run players & matches sync
         env:
+          PYTHONPATH: ${{ github.workspace }}
           RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
           TRACKED_PLAYERS: ${{ secrets.TRACKED_PLAYERS }}
           POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
