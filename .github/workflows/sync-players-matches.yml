@@ -2,7 +2,7 @@ name: Sync players & matches
 
 on:
   schedule:
-    - cron: '0 */4 * * *'   # toutes les 4 heures
+    - cron: '0 */6 * * *'   # toutes les 6 heures
   workflow_dispatch: {}    # permet aussi un lancement manuel depuis l'onglet Actions
 
 jobs:
