@@ -11,7 +11,7 @@ tourne que sur la machine de son propriétaire — jamais packagé ni distribué
 
 ## Prérequis
 
-* Python 3.11+
+* Python 3.12+
 * Une base PostgreSQL accessible (ce projet est pensé pour Supabase, mais
 n'importe quel Postgres fonctionne)
 * Une clé API Riot Games ([developer.riotgames.com](https://developer.riotgames.com/))
