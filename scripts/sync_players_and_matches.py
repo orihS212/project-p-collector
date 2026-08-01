@@ -1,8 +1,4 @@
-"""
-Point d'entrée pour GitHub Actions : ne lance QUE la synchro des joueurs
-et des matchs (pas les données de référence, qui n'ont pas besoin d'être
-rafraîchies aussi souvent).
-"""
+"""Point d'entrée pour GitHub Actions (Une fois toutes les six heures)."""
 
 from database.seed.players import sync_players
 from database.seed.matches import sync_matches_from_api

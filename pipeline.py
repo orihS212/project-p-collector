@@ -1,5 +1,5 @@
 """
-Point d'entrée unique du collector.
+Point d'entrée du collector.
 """
 
 from database.seed.reference_data import sync_all_reference_data

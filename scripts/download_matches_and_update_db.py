@@ -1,12 +1,10 @@
-"""
-Point d'entrée pour GitHub Actions : ne lance QUE la synchro des joueurs
-et des matchs (pas les données de référence, qui n'ont pas besoin d'être
-rafraîchies aussi souvent).
-"""
+"""Point d'entrée pour le planificateur de tâches Windows (Une fois par jour à 19h)."""
 
+from database.seed.reference_data import sync_all_reference_data
 from database.seed.players import sync_players
 from database.seed.matches import sync_matches_from_api
 
 if __name__ == "__main__":
+    sync_all_reference_data()
     sync_players()
-    sync_matches_from_api(nbr_game=100, save_to_disk=True)
+    sync_matches_from_api(nbr_game=20, save_to_disk=True)
