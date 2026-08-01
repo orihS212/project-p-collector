@@ -142,8 +142,12 @@ def _download_and_cache(match_id: str, registry: list[str]) -> dict:
     wait()
     return data
 
-def sync_matches_from_api(nbr_game: int = 20) -> None:
-    """Pipeline complet : historique puis téléchargement/cache local et insertion DB."""
+def sync_matches_from_api(nbr_game: int = 20, save_to_disk: bool = True) -> None:
+    """Pipeline complet : historique puis téléchargement et insertion DB.
+
+    save_to_disk=True (usage local) : les données de chaque match sont téléchargées.
+
+    save_to_disk=False (usage CI/GitHub Actions) : aucune écriture disque."""
     METADATA.create_all(ENGINE)
 
     with ENGINE.connect() as conn:
@@ -163,7 +167,7 @@ def sync_matches_from_api(nbr_game: int = 20) -> None:
         all_match_ids.update(recent)
         wait()
 
-    registry = _load_registry()
+    registry = _load_registry() if save_to_disk else []
 
     ignored_db = inserted = downloaded = errors = 0
     match_ids_list = list(all_match_ids)
@@ -172,18 +176,31 @@ def sync_matches_from_api(nbr_game: int = 20) -> None:
     for index, match_id in enumerate(match_ids_list):
         print(f"\nTraitement du match {index + 1}/{len(match_ids_list)}: {match_id}")
 
-        if match_id_exists(match_id):
+        already_in_db = match_id_exists(match_id)
+        if already_in_db:
             ignored_db += 1
-            print(f" Match déjà présent dans la base. ({ignored_db} ignoré(s) au total)")
+
+        if already_in_db and not save_to_disk:
+            print(f" Match déjà présent dans la base, ignoré. ({ignored_db} ignoré(s) au total)")
             continue
 
-        data = _load_local_matches(match_id) if match_id in registry else None
-        if data is None:
-            print(f" Téléchargement depuis l'API Riot...")
-            data = _download_and_cache(match_id, registry)
-            downloaded += 1
+        if save_to_disk:
+            data = _load_local_matches(match_id) if match_id in registry else None
+            if data is None:
+                print(f" Téléchargement depuis l'API Riot (+ cache disque)...")
+                data = _download_and_cache(match_id, registry)
+                downloaded += 1
+            else:
+                print(f" Réutilisation du cache local, pas d'appel API.")
         else:
-            print(f" Réutilisation du cache local, pas d'appel API.")
+            print(f" Téléchargement depuis l'API Riot (sans cache disque)...")
+            data = get_match_data(match_id)
+            wait()
+            downloaded += 1
+
+        if already_in_db:
+            print(f" Match déjà présent dans la base, insertion ignorée. ({ignored_db} ignoré(s) au total)")
+            continue
 
         try:
             insert_match(data)
