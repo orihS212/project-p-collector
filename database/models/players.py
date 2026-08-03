@@ -13,7 +13,7 @@ players_table = Table(
 )
 
 players_ranks_table = Table(
-    'players_rank', METADATA,
+    'players_ranks', METADATA,
     Column('puuid', String, ForeignKey('players.puuid'), primary_key=True),
     Column('queueType', String, primary_key=True),
     Column('tier', String, nullable=True),
