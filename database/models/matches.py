@@ -54,6 +54,7 @@ def get_common_columns() -> list:
         Column('item6', Integer)
     ]
 
+
 def get_sr_and_aram_columns() -> list:
     """Regroupe les colonnes communes aux modes sur les cartes failles
     de l'invocateur et abime hurlant."""
@@ -95,6 +96,7 @@ def get_sr_and_aram_columns() -> list:
         Column('primaryStyle', Integer),
         Column('subStyle', Integer),
     ]
+
 
 match_table = Table(
     'all_matches_id', METADATA,

@@ -142,6 +142,7 @@ def _download_and_cache(match_id: str, registry: list[str]) -> dict:
     wait()
     return data
 
+
 def sync_matches_from_api(nbr_game: int = 20, save_to_disk: bool = True) -> None:
     """Pipeline complet : historique puis téléchargement et insertion DB.
 

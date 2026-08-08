@@ -11,9 +11,11 @@ if not API_KEY:
 
 HEADERS = {"X-Riot-Token": API_KEY}
 
-def wait(seconds: float= 1.3):
+
+def wait(seconds: float = 1.3):
     """Force le script à s'arrêter pendant un temps de 1.3 seconde par défault."""
     time.sleep(seconds)
+
 
 def get_puuid(game_name: str, tag_line: str) -> str | None:
     """Récupère le puuid via le nom du joueur."""
@@ -35,6 +37,7 @@ def get_puuid(game_name: str, tag_line: str) -> str | None:
             )
         return None
 
+
 def get_game_name_and_tag_line(puuid):
     """Récupère le gameName et le tagLine depuis le puuid."""
     url = f"https://europe.api.riotgames.com/riot/account/v1/accounts/by-puuid/{puuid}"
@@ -42,6 +45,7 @@ def get_game_name_and_tag_line(puuid):
     game_name = data.get("gameName")
     tag_line = data.get("tagLine")
     return game_name, tag_line
+
 
 def get_match_history(puuid: str, nbr_game: int = 10) -> list:
     """Récupère l'id des parties égales à nbr_games via le puuid."""
@@ -62,6 +66,7 @@ def get_match_history(puuid: str, nbr_game: int = 10) -> list:
         print(f"Error getting match history for {puuid}: {e}")
         return []
 
+
 def get_extended_match_history(puuid: str, start: int = 0, nbr_game: int = 100) -> list | None:
     """Récupère l'id des parties égales à nbr_games via le puuid.
     Permet de remonter plus loins dans les parties (supposé jusqu'à 2000)
@@ -79,6 +84,7 @@ def get_extended_match_history(puuid: str, start: int = 0, nbr_game: int = 100) 
         print(f"Error getting match history for {puuid}: {e}")
         return []
 
+
 def get_match_data(matchId: str) -> dict | None:
     """Récupère les données d'une partie sous forme de dictionnaire."""
     try:
@@ -93,6 +99,7 @@ def get_match_data(matchId: str) -> dict | None:
             f"{matchId} : {e}."
         )
         return None
+
 
 def get_match_timeline(matchId: str) -> dict | None:
     """Récupère les données timeline d'une partie sous forme de dictionnaire."""
@@ -109,6 +116,7 @@ def get_match_timeline(matchId: str) -> dict | None:
         )
         return None
 
+
 def get_summoner_infos(puuid: str):
     """Retourne des informations sur l'invocateur à l'aide de son PUUID."""
     try:
@@ -117,6 +125,7 @@ def get_summoner_infos(puuid: str):
     except requests.exceptions.RequestException as e:
         print(f"Erreur lors de la récupération des données pour le joueur {puuid} : {e}.")
         return None
+
 
 def _call_api(url: str, max_retries: int = 5):
     """Permet d'envoyer les requêtes API et d'attendre si le nombre maximum
@@ -142,6 +151,7 @@ def _call_api(url: str, max_retries: int = 5):
 
     print(f"Échec après {max_retries} tentatives (rate limit) pour {url}.")
     return None
+
 
 def get_ranked_data(puuid: str) -> list[dict]:
     rank_url = f"https://euw1.api.riotgames.com/lol/league/v4/entries/by-puuid/{puuid}"

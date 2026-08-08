@@ -5,8 +5,7 @@ Ce fichier garantit que METADATA.create_all() créera bien
 l'intégralité du schéma, quel que soit le script lancé — plus besoin de
 compter sur un import "accidentel" via une autre chaîne de dépendances.
 
-Toute nouvelle table doit être ajoutée ici pour être prise en compte.
-"""
+Toute nouvelle table doit être ajoutée ici pour être prise en compte."""
 
 from database.models.matches import (
     match_table,
