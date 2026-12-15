@@ -11,8 +11,11 @@ from api.api_calls import get_puuid, get_game_name_and_tag_line, get_summoner_in
 from config import TRACKED_PLAYERS
 
 
-def _extract_ranks(puuid: str) -> list[dict]:
-    data = get_ranked_data(puuid) or []
+def _extract_ranks(puuid: str) -> list[dict] | None:
+    """Rangs classés du joueur ; None si Riot n'a pas répondu ([] = joueur non classé)."""
+    data = get_ranked_data(puuid)
+    if data is None:
+        return None
     return [
         {
             "puuid": puuid,
@@ -55,6 +58,9 @@ def upsert_ranks(puuid: str) -> None:
     """Remplace entièrement le classement d'un joueur : supprime les anciennes
     lignes puis réinsère l'état actuel."""
     ranks = _extract_ranks(puuid)
+    if ranks is None:
+        print(f"Rangs indisponibles pour {puuid}, anciens rangs conservés.")
+        return
 
     with ENGINE.begin() as conn:
         conn.execute(delete(players_ranks_table).where(players_ranks_table.c.puuid == puuid))
