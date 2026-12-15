@@ -45,16 +45,18 @@ Puis édite `.env` avec tes propres valeurs (voir ci-dessous).
 
 ```
 project-p-collector/
-├── pipeline.py              # point d'entrée unique : lance le pipeline complet
 ├── config.py                 # config applicative (joueurs suivis, chemins data/)
+│
+├── scripts/
+│   ├── download\_matches\_and\_update\_db.py  # run local complet (tâche planifiée Windows, 19h)
+│   └── sync\_players\_and\_matches.py        # run GitHub Actions (toutes les 6 h)
 │
 ├── api/
 │   └── api\_calls.py          # tous les appels à l'API Riot Games
 │
 ├── database/
 │   ├── db.py                  # connexion (ENGINE, METADATA) + config Postgres
-│   ├── db\_utils.py            # classe générique DatabaseUtils (backup/restore, table\_exists...)
-│   ├── schema.py               # init\_schema() : crée les tables manquantes
+│   ├── migrations/            # SQL appliqué à la main sur Supabase (RLS, fonctions du client)
 │   │
 │   ├── models/                 # définitions des tables SQLAlchemy (pas d'effet de bord)
 │   │   ├── \_\_init\_\_.py          # import explicite de TOUTES les tables (garantit create\_all complet)
@@ -79,11 +81,17 @@ project-p-collector/
 ### Pipeline complet
 
 ```bash
-python pipeline.py
+python -m scripts.download_matches_and_update_db
 ```
 
 Enchaîne, dans l'ordre : données de référence → joueurs → matchs des joueurs
-suivis (dernier `nbr\_game` défini dans `pipeline.py`).
+suivis (`nbr_game` défini dans le script), avec cache disque dans `data/`.
+
+### Tests
+
+```bash
+python -m unittest discover tests
+```
 
 ### Étapes individuelles
 
@@ -110,13 +118,11 @@ C'est aussi ce qui permet de reconstruire la base sans aucun appel API,
 par exemple après un reset accidentel :
 
 ```python
-from database.schema import init\_schema
 from database.seed.reference\_data import sync\_all\_reference\_data
 from database.seed.players import sync\_players
 from database.seed.matches import sync\_matches\_from\_local\_json
 
-init\_schema()
-sync\_all\_reference\_data()
+sync\_all\_reference\_data()          # crée aussi les tables manquantes
 sync\_players()
 sync\_matches\_from\_local\_json()  # relit data/matches/\*.json, zéro appel API
 ```
@@ -126,10 +132,11 @@ pense à en garder une copie de ton côté (disque externe, cloud storage...).
 
 ## Notes
 
-* Le plan gratuit Supabase n'inclut pas de backup automatique. `database/db\_utils.py`
-fournit `POSTGRES.back\_up\_database()` / `POSTGRES.restore\_database()` pour
-une sauvegarde manuelle ponctuelle (nécessite `pg\_dump`/`pg\_restore` installés
-localement).
+* Le plan gratuit Supabase n'inclut pas de backup automatique. Sauvegarde
+manuelle avec les outils PostgreSQL installés localement (mot de passe via
+`PGPASSWORD`) :
+`pg_dump -h <POSTGRES_HOST> -p 5432 -U <POSTGRES_USER> -F c -f db.backup <POSTGRES_DB>`,
+puis `pg_restore --clean --if-exists -h ... -U ... -d <POSTGRES_DB> db.backup` pour restaurer.
 * Les tables `summoner\_spells`, `runes\_reforged`, `arena\_augments` sont
 entièrement régénérables à tout moment via `sync\_all\_reference\_data()` —
 aucune sauvegarde nécessaire pour elles.

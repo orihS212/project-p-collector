@@ -1,7 +1,6 @@
 #Project
 data/
 .env
-run_back_up_database.py
 
 # Virtual environment
 .venv/

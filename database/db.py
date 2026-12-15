@@ -2,8 +2,6 @@ import os
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, MetaData
 
-from database.db_utils import DatabaseUtils
-
 
 load_dotenv()
 # Récupère les mots de passe, nom d'utilisateur, adresse, port et nom de la base de données SQL
@@ -19,13 +17,3 @@ DB_URL = f"postgresql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
 # Crée le moteur SQLAlchemy et un objet MetaData
 ENGINE = create_engine(DB_URL)
 METADATA = MetaData()
-
-# Instancie la classe
-POSTGRES = DatabaseUtils(
-    engine=ENGINE,
-    db_name=DB_NAME,
-    db_host=DB_HOST,
-    db_port=DB_PORT,
-    db_user=DB_USER,
-    db_password=DB_PASSWORD,
-)

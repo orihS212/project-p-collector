@@ -67,24 +67,6 @@ def get_match_history(puuid: str, nbr_game: int = 10) -> list:
         return []
 
 
-def get_extended_match_history(puuid: str, start: int = 0, nbr_game: int = 100) -> list | None:
-    """Récupère l'id des parties égales à nbr_games via le puuid.
-    Permet de remonter plus loins dans les parties (supposé jusqu'à 2000)
-    """
-    try:
-        url_history = (
-            "https://europe.api.riotgames.com/lol/match/v5/matches/"
-            f"by-puuid/{puuid}/ids?start={start}&count={nbr_game}"
-        )
-        print(
-            f"Requête des matchs {start} à {start+nbr_game}...")
-        time.sleep(1.2)
-        return _call_api(url_history)
-    except requests.exceptions.RequestException as e:
-        print(f"Error getting match history for {puuid}: {e}")
-        return []
-
-
 def get_match_data(matchId: str) -> dict | None:
     """Récupère les données d'une partie sous forme de dictionnaire."""
     try:
