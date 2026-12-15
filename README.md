@@ -69,8 +69,7 @@ project-p-collector/
 │
 └── data/                      # cache local des matchs bruts (irremplaçables, voir plus bas)
     ├── matches/                 # {matchId}.json
-    ├── timeline/                # {matchId}.json (timeline, pas encore exploitée)
-    └── matches\_registry.json    # registre des matchs déjà téléchargés
+    └── timeline/                # {matchId}.json (timeline, pas encore exploitée)
 
 
 ```

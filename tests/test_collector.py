@@ -1,7 +1,9 @@
 """Tests du collector, sans réseau ni base : python -m unittest discover tests"""
 import json
 import os
+import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 # Valeurs factices : aucun test ne contacte Riot ni la base.
@@ -69,6 +71,14 @@ class ParserTest(unittest.TestCase):
         self.assertEqual(len(rows), 10)
         for column in ("puuid", "championName", "kda", "damagePerMinute", "keystone", "subStyle", "win"):
             self.assertTrue(all(row[column] is not None for row in rows), f"colonne vide : {column}")
+
+    def test_local_cache_missing_or_truncated_file_means_download_again(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(matches, "DATA_MATCHES_DIR", Path(tmp)):
+            (Path(tmp) / "EUW1_ok.json").write_text(json.dumps(SAMPLE_MATCH), encoding="utf-8")
+            (Path(tmp) / "EUW1_cut.json").write_text('{"metadata": {"matchId"', encoding="utf-8")
+            self.assertEqual(matches._load_local_matches("EUW1_ok"), SAMPLE_MATCH)
+            self.assertIsNone(matches._load_local_matches("EUW1_cut"))
+            self.assertIsNone(matches._load_local_matches("EUW1_absent"))
 
     def test_insert_match_ignores_duplicates(self):
         engine = mock.MagicMock()

@@ -19,7 +19,7 @@ from database.models import (
     players_table,
 )
 from api.api_calls import get_match_data, get_match_timeline, get_match_history, wait
-from config import DATA_DIR, DATA_MATCHES_DIR, DATA_TIMELINE_DIR, MATCHES_REGISTRY_FILE
+from config import DATA_DIR, DATA_MATCHES_DIR, DATA_TIMELINE_DIR
 
 
 def _choose_participant_table(queue_id: int):
@@ -95,31 +95,16 @@ def insert_match(data: dict) -> None:
             )
 
 
-def _load_registry() -> list[str]:
-    """Charge le fichier du registre et le crée s'il n'existe pas."""
-    MATCHES_REGISTRY_FILE.parent.mkdir(parents=True, exist_ok=True)
-    if not MATCHES_REGISTRY_FILE.exists():
-        MATCHES_REGISTRY_FILE.write_text("[]", encoding="utf-8")
-        return []
-    with open(MATCHES_REGISTRY_FILE, "r", encoding="utf-8") as f:
-        try:
-            return json.load(f)
-        except json.JSONDecodeError:
-            return []
-
-
-def _save_registry(registry: list[str]) -> None:
-    """Maintient le registre à jour en le sauvegardant."""
-    with open(MATCHES_REGISTRY_FILE, "w", encoding="utf-8") as f:
-        json.dump(registry, f, indent=4)
-
-
 def _load_local_matches(match_id: str) -> dict | None:
+    """Match depuis le cache disque ; None s'il est absent ou illisible (il sera re-téléchargé)."""
     path = DATA_MATCHES_DIR / f"{match_id}.json"
     if not path.exists():
         return None
-    with open(path, "r", encoding="utf-8") as f:
-        return json.load(f)
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except json.JSONDecodeError:  # fichier tronqué par une écriture interrompue
+        return None
 
 
 def _save_match_and_timeline(match_id: str, data: dict, timeline_data: dict | None) -> None:
@@ -134,16 +119,14 @@ def _save_match_and_timeline(match_id: str, data: dict, timeline_data: dict | No
             json.dump(timeline_data, f, indent=4)
 
 
-def _download_and_cache(match_id: str, registry: list[str]) -> dict | None:
-    """Télécharge un match (data + timeline) depuis l'API Riot, le sauvegarde en local et met à jour le registre."""
+def _download_and_cache(match_id: str) -> dict | None:
+    """Télécharge un match (data + timeline) depuis l'API Riot et le sauvegarde en local."""
     data = get_match_data(match_id)
     wait()
     if data is None:
         return None
     timeline_data = get_match_timeline(match_id)
     _save_match_and_timeline(match_id, data, timeline_data)
-    registry.append(match_id)
-    _save_registry(registry)
     wait()
     return data
 
@@ -173,8 +156,6 @@ def sync_matches_from_api(nbr_game: int = 20, save_to_disk: bool = True) -> None
         all_match_ids.update(recent)
         wait()
 
-    registry = _load_registry() if save_to_disk else []
-
     ignored_db = inserted = downloaded = errors = 0
     match_ids_list = list(all_match_ids)
     print(f"\nDébut du traitement de {len(match_ids_list)} match(s) unique(s).")
@@ -191,10 +172,10 @@ def sync_matches_from_api(nbr_game: int = 20, save_to_disk: bool = True) -> None
             continue
 
         if save_to_disk:
-            data = _load_local_matches(match_id) if match_id in registry else None
+            data = _load_local_matches(match_id)
             if data is None:
                 print(f" Téléchargement depuis l'API Riot (+ cache disque)...")
-                data = _download_and_cache(match_id, registry)
+                data = _download_and_cache(match_id)
                 downloaded += 1
             else:
                 print(f" Réutilisation du cache local, pas d'appel API.")
