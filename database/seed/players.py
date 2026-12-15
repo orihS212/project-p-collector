@@ -82,12 +82,16 @@ def _refresh_existing_players() -> None:
         ).all()
 
     for puuid, db_game_name, db_tag_line in players:
-        api_game_name, api_tag_line = get_game_name_and_tag_line(puuid)
+        try:
+            api_game_name, api_tag_line = get_game_name_and_tag_line(puuid)
 
-        if api_game_name != db_game_name or api_tag_line != db_tag_line:
-            print(f"Changement de pseudo : {db_game_name}#{db_tag_line} → {api_game_name}#{api_tag_line}")
+            if api_game_name != db_game_name or api_tag_line != db_tag_line:
+                print(f"Changement de pseudo : {db_game_name}#{db_tag_line} → {api_game_name}#{api_tag_line}")
 
-        _sync_player(puuid, api_game_name, api_tag_line)
+            _sync_player(puuid, api_game_name, api_tag_line)
+        except Exception as e:
+            # Un joueur en échec ne doit pas bloquer les autres ni la synchro des matchs.
+            print(f"Échec de la mise à jour de {db_game_name}#{db_tag_line} : {e}")
         wait(2)
 
 
@@ -115,7 +119,10 @@ def _add_missing_players() -> None:
             continue
 
         print(f"Ajout de {game_name}#{tag_line} dans la base de données.")
-        _sync_player(puuid, game_name, tag_line)
+        try:
+            _sync_player(puuid, game_name, tag_line)
+        except Exception as e:
+            print(f"Échec de l'ajout de {game_name}#{tag_line} : {e}")
 
 
 def sync_players() -> None:
