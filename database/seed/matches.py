@@ -79,17 +79,20 @@ def insert_match(data: dict) -> None:
     match_record = _extract_match_record(data)
     queue_id = match_record["queueId"]
 
+    # on_conflict_do_nothing : le run local et GitHub Actions peuvent insérer le même match en même temps.
     with ENGINE.begin() as conn:
-        conn.execute(pg_insert(match_table).values(match_record))
+        conn.execute(pg_insert(match_table).values(match_record).on_conflict_do_nothing())
 
         table = _choose_participant_table(queue_id)
         if table is not None:
             rows = _extract_participant_rows(data, table)
             if rows:
-                conn.execute(pg_insert(table).values(rows))
+                conn.execute(pg_insert(table).values(rows).on_conflict_do_nothing())
         else:
             print(f" -> Aucun mapping de table pour ce queueId: {queue_id}, écriture dans 'remaining'")
-            conn.execute(pg_insert(remaining_table).values(_extract_remaining_row(data, queue_id)))
+            conn.execute(
+                pg_insert(remaining_table).values(_extract_remaining_row(data, queue_id)).on_conflict_do_nothing()
+            )
 
 
 def _load_registry() -> list[str]:
