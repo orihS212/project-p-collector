@@ -131,25 +131,28 @@ def _call_api(url: str, max_retries: int = 5):
     """Permet d'envoyer les requêtes API et d'attendre si le nombre maximum
     de requêtes a été atteint."""
     for attempt in range(max_retries):
-        response = None
         try:
-            response = requests.get(url, headers=HEADERS)
-            if response.status_code == 429:
-                retry_after = int(response.headers.get("Retry-After", 60))
-                print(f"Limite de taux atteinte. Nouvel essai dans {retry_after} secondes.")
-                time.sleep(retry_after)
-                continue
-            response.raise_for_status()
-            return response.json()
+            response = requests.get(url, headers=HEADERS, timeout=10)
         except requests.exceptions.RequestException as e:
-            print(f"Erreur de requête API ({e.__class__.__name__}) pour {url}.")
-            if response is None or (
-                    response.status_code not in [429]
-                    and response.status_code < 500):
-                print("Abandon de la requête après erreur.")
-                raise e
+            # Coupure réseau ou délai dépassé : temporaire, on réessaie.
+            print(f"Erreur réseau ({e.__class__.__name__}) pour {url}. Nouvel essai dans {2 ** attempt} s.")
+            time.sleep(2 ** attempt)
+            continue
 
-    print(f"Échec après {max_retries} tentatives (rate limit) pour {url}.")
+        if response.status_code == 429:
+            retry_after = int(response.headers.get("Retry-After", 60))
+            print(f"Limite de taux atteinte. Nouvel essai dans {retry_after} secondes.")
+            time.sleep(retry_after)
+            continue
+        if response.status_code >= 500:
+            print(f"Erreur serveur Riot ({response.status_code}) pour {url}. Nouvel essai dans {2 ** attempt} s.")
+            time.sleep(2 ** attempt)
+            continue
+
+        response.raise_for_status()  # 4xx : erreur définitive, laissée à l'appelant
+        return response.json()
+
+    print(f"Échec après {max_retries} tentatives pour {url}.")
     return None
 
 
