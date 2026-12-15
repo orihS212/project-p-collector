@@ -131,10 +131,12 @@ def _save_match_and_timeline(match_id: str, data: dict, timeline_data: dict | No
             json.dump(timeline_data, f, indent=4)
 
 
-def _download_and_cache(match_id: str, registry: list[str]) -> dict:
+def _download_and_cache(match_id: str, registry: list[str]) -> dict | None:
     """Télécharge un match (data + timeline) depuis l'API Riot, le sauvegarde en local et met à jour le registre."""
     data = get_match_data(match_id)
     wait()
+    if data is None:
+        return None
     timeline_data = get_match_timeline(match_id)
     _save_match_and_timeline(match_id, data, timeline_data)
     registry.append(match_id)
@@ -204,12 +206,16 @@ def sync_matches_from_api(nbr_game: int = 20, save_to_disk: bool = True) -> None
             continue
 
         try:
+            if data is None:
+                raise ValueError("données indisponibles depuis l'API Riot")
             insert_match(data)
             inserted += 1
             print(f" Inséré en base. ({inserted} ajouté(s) au total)")
-        except (KeyError, ValueError) as e:
+        except Exception as e:
+            # Un match en échec ne doit pas arrêter les suivants : il sera retenté au prochain run.
             errors += 1
-            print(f"Données invalides pour {match_id}: {e}")
+            print(f"Échec pour {match_id}: {e}")
+            DATA_DIR.mkdir(parents=True, exist_ok=True)
             with open(DATA_DIR / "failed_matches.log", "a", encoding="utf-8") as f:
                 f.write(f"{match_id}\n")
 
